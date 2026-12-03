@@ -2,6 +2,8 @@
 \usepackage{springer_monograph}
 \usepackage{placeins}
 \usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
 
 \hypersetup{
     pdftitle={Chapter 13: Quantitative Proteomics Foundations and Dynamic Range},
@@ -83,6 +85,55 @@ The percentage ratio compression is:
 \label{eq:compression_pct}
 \end{equation}
 When interference $\beta = 0.50$, an actual $4.0$-fold change compresses to $R_{\text{obs}} = (4 + 0.5)/(1 + 0.5) = 3.00$, representing a $33.3\%$ compression of biological fold-change.
+
+\subsection{Two-Stage Large-Scale Proteomics Preprocessing Architecture}
+
+Production proteomics workflows separate cleanly into two computational stages (Fig.~\ref{fig:two_stage_proteomics}):
+\begin{enumerate}
+\item \textbf{Stage 1 --- Raw Data Processing (HPC / Search Engine):} Vendor file centroiding, database search or DIA deconvolution, global peptide and picked-protein FDR control, and peptide intensity extraction. Although search engines such as MaxQuant or DIA-NN can apply default cross-run normalization during Stage~1, downstream R pipelines should either import unnormalized peptide intensities and normalize after contaminant filtering, or audit Stage~1 normalization carefully to avoid double-normalization.
+\item \textbf{Stage 2 --- Data Preprocessing (R / \texttt{QFeatures}):} Six ordered operations: (1) linking experimental metadata (\texttt{sdrf.tsv} $\to$ \texttt{colData}), (2) filtering decoys, contaminants, sparse peptides, and failed QC runs, (3) $\log_2$ transformation and sample-loading normalization, (4) within-cycle MS drift or TMT internal-reference correction, (5) peptide-to-protein summarization (\texttt{robustSummary} or MaxLFQ \cite{cox2014maxlfq, stucki2022mscoreutils}), and (6) batch covariate modeling and MAR/MNAR-aware missing-value handling.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=0.45cm and 0.9cm,
+    box/.style={rectangle, rounded corners=2pt, draw=black!70, fill=white, text width=4.8cm, align=center, font=\footnotesize, inner sep=4pt},
+    stage/.style={rectangle, rounded corners=3pt, draw=black!50, dashed, inner sep=8pt},
+    arrow/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
+]
+% Stage 1 nodes
+\node[box] (r1) {\textbf{Raw Vendor Files}\\(\texttt{.raw}, \texttt{.d}, \texttt{.wiff})};
+\node[box, below=of r1] (r2) {\textbf{Database Search / DIA}\\Global \& Picked-Protein FDR};
+\node[box, below=of r2] (r3) {\textbf{Peptide Quantification}\\(Unnormalized or MaxLFQ)};
+
+% Stage 2 nodes
+\node[box, right=1.3cm of r1] (p1) {\textbf{1. Link Metadata}\\(\texttt{sdrf.tsv} $\to$ \texttt{colData})};
+\node[box, below=0.32cm of p1] (p2) {\textbf{2. Filter Features \& Runs}\\(Decoys, Contaminants, Sparse)};
+\node[box, below=0.32cm of p2] (p3) {\textbf{3. $\log_2$ \& Normalize}\\(Sample-Loading Correction)};
+\node[box, below=0.32cm of p3] (p4) {\textbf{4. Drift \& Plex Correction}\\(Within-Cycle LOESS / IRS)};
+\node[box, below=0.32cm of p4] (p5) {\textbf{5. Protein Summarization}\\(\texttt{robustSummary} / MaxLFQ)};
+\node[box, below=0.32cm of p5] (p6) {\textbf{6. Batch \& Missing Values}\\(Covariates / MAR--MNAR)};
+
+% Arrows
+\draw[arrow] (r1) -- (r2);
+\draw[arrow] (r2) -- (r3);
+\draw[arrow] (p1) -- (p2);
+\draw[arrow] (p2) -- (p3);
+\draw[arrow] (p3) -- (p4);
+\draw[arrow] (p4) -- (p5);
+\draw[arrow] (p5) -- (p6);
+\draw[arrow] (r3.east) -- ++(0.55,0) |- (p1.west);
+
+% Stage containers
+\begin{scope}[on background layer]
+    \node[stage, fill=blue!5, fit=(r1)(r2)(r3), label={[font=\footnotesize\bfseries]above:Stage 1: Raw Data Processing}] {};
+    \node[stage, fill=green!5, fit=(p1)(p2)(p3)(p4)(p5)(p6), label={[font=\footnotesize\bfseries]above:Stage 2: Data Preprocessing (R / QFeatures)}] {};
+\end{scope}
+\end{tikzpicture}
+\caption{Two-stage large-scale proteomics workflow separating upstream raw data processing from downstream \texttt{QFeatures} statistical preprocessing.}
+\label{fig:two_stage_proteomics}
+\end{figure}
 
 \FloatBarrier
 \section{The QFeatures Architecture: Hierarchical Relational Graphs}

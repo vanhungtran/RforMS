@@ -1385,7 +1385,7 @@ figure img:not(.no-zoom) {
   transition: transform 0.16s ease-out;
   user-select: none;
   -webkit-user-drag: none;
-  cursor: default;
+  cursor: zoom-out;
 }
 #lbImage.lb-zoomed {
   cursor: grab;
@@ -1642,9 +1642,6 @@ figure img:not(.no-zoom) {
             <div id="lbSaveWrap"><a id="lbSaveLink" href="#" target="_blank" rel="noopener">link to image</a> (right-click to save) &nbsp;&middot;&nbsp; <span id="lbNumber"></span></div>
           </div>
           <div id="lbActions">
-            <button id="lbZoomOutBtn" class="lb-tool-btn" type="button" title="Zoom out (-)">−</button>
-            <button id="lbZoomResetBtn" class="lb-tool-btn" type="button" title="Reset zoom (0)">100%</button>
-            <button id="lbZoomInBtn" class="lb-tool-btn" type="button" title="Zoom in (+)">+</button>
             <a id="lbCloseLink" href="#" title="Close (Esc)">Close &times;</a>
           </div>
         </div>
@@ -1730,7 +1727,7 @@ figure img:not(.no-zoom) {
         lbImg.classList.add('lb-zoomed');
       }
       lbImg.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
-      zResetBtn.textContent = `${Math.round(scale * 100)}%`;
+      if (zResetBtn) zResetBtn.textContent = `${Math.round(scale * 100)}%`;
     }
 
     function zoomAroundPoint(newScale, clientX, clientY) {
@@ -1951,51 +1948,20 @@ figure img:not(.no-zoom) {
       if (activeIdx < gallery.length - 1) switchSlide(activeIdx + 1);
     });
 
-    // Clicking the enlarged figure does not trigger additional zoom
+    // Second click on the enlarged figure zooms smoothly back to original size
     lbImg.addEventListener('click', function(e) {
       e.stopPropagation();
+      closeSlimbox();
     });
 
-    // Mouse-wheel cursor-anchored zoom (1x to 4x)
-    imageWrap.addEventListener('wheel', function(e) {
-      if (!isOpen) return;
-      e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.2 : 1 / 1.2;
-      zoomAroundPoint(scale * factor, e.clientX, e.clientY);
-    }, { passive: false });
-
-    // Drag to pan when zoomed in
-    lbImg.addEventListener('mousedown', function(e) {
-      if (scale <= 1) return;
-      e.preventDefault();
-      dragging = true;
-      movedDuringDrag = false;
-      dragStartX = e.clientX - panX;
-      dragStartY = e.clientY - panY;
-      lbImg.classList.add('lb-dragging');
-    });
-    window.addEventListener('mousemove', function(e) {
-      if (!dragging) return;
-      movedDuringDrag = true;
-      panX = e.clientX - dragStartX;
-      panY = e.clientY - dragStartY;
-      clampPan();
-      lbImg.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
-    });
-    window.addEventListener('mouseup', function() {
-      if (!dragging) return;
-      dragging = false;
-      lbImg.classList.remove('lb-dragging');
-    });
-
-    // Toolbar zoom buttons (zoom around image center)
+    // Toolbar zoom buttons (guarded if omitted)
     function zoomCenter(targetScale) {
       const r = imageWrap.getBoundingClientRect();
       zoomAroundPoint(targetScale, r.left + r.width / 2, r.top + r.height / 2);
     }
-    zInBtn.addEventListener('click', () => zoomCenter(scale * 1.35));
-    zOutBtn.addEventListener('click', () => zoomCenter(scale / 1.35));
-    zResetBtn.addEventListener('click', () => zoomCenter(1));
+    if (zInBtn) zInBtn.addEventListener('click', () => zoomCenter(scale * 1.35));
+    if (zOutBtn) zOutBtn.addEventListener('click', () => zoomCenter(scale / 1.35));
+    if (zResetBtn) zResetBtn.addEventListener('click', () => zoomCenter(1));
 
     // Keyboard shortcuts
     document.addEventListener('keydown', function(e) {

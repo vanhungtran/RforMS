@@ -293,6 +293,19 @@ Gagnon-Bartsch and Speed~\cite{gagnon2012using} established the RUV framework, l
 \end{equation}
 Because $\boldsymbol{\beta}_{\mathcal{C}} = \mathbf{0}$ for control features, the control sub-matrix $\mathbf{Y}_{\mathcal{C}} = \mathbf{W}\boldsymbol{\alpha}_{\mathcal{C}} + \boldsymbol{\epsilon}_{\mathcal{C}}$ allows direct estimation of the unobserved technical design matrix $\hat{\mathbf{W}}$ via factor analysis, which is then projected out of the remaining proteome \cite{risso2014normalization}.
 
+\subsection{Physical Sources of Technical Variation: Sample Preparation, Cleaning Cycles, and LC Columns}
+
+Statistical batch adjustment succeeds only when the model terms match the physical disruptions that occurred during sample processing and acquisition \cite{leek2010tackling, broadhurst2018guidelines}:
+\begin{enumerate}
+\item \textbf{Sample Preparation Batches}: Plate-to-plate digestion blocks, trypsin lots, desalting cartridges, isobaric labeling plexes, and operator differences shift both feature location and scale, alter missed-cleavage rates, and create plate-specific dropout. Biological groups must be block-randomized across preparation batches before wet-lab processing, and \texttt{prep\_batch} should be modeled explicitly as a fixed or random covariate (or adjusted via ComBat only when balanced and orthogonal to biology \cite{johnson2007adjusting}).
+\item \textbf{MS Intensity Drift and Cleaning Cycles}: Progressive fouling of the ion transfer tube and front ion optics produces monotonic sensitivity decay over injection order $t$, followed by an abrupt upward step change after each source venting and cleaning cycle $c$:
+\begin{equation}
+y_{g}(t, c) = \mu_g + \delta_{gc} + f_{gc}(t - t_{c,0}) + \epsilon_{gt}
+\end{equation}
+where $\delta_{gc}$ is the baseline sensitivity shift of cleaning cycle $c$ and $f_{gc}(\cdot)$ is a smooth within-cycle decay function starting at cycle onset $t_{c,0}$. Fitting a single LOESS or QC-RLSC smoother across the discontinuity biases intensities near the boundary; drift curves must be estimated strictly \emph{within} each cleaning cycle, with \texttt{cleaning\_cycle} retained as a blocking factor and pre-cleaning MNAR dropout audited explicitly.
+\item \textbf{LC Column Aging and Replacement}: Stationary-phase degradation, trap clogging, and mid-cohort column swaps induce retention time drift, peak broadening (increased FWHM), altered co-elution (changing analyte-specific ESI ion suppression), and hydrophobic carryover into subsequent blanks. Recording \texttt{column\_id} in sample metadata, verifying nonlinear RT alignment against internal standards, filtering carryover via solvent blanks, and treating column swaps as hard batch boundaries prevents split-feature artifacts.
+\end{enumerate}
+
 % =============================================================================
 \section{Diagnostic Metrics for Normalization Performance}
 % =============================================================================

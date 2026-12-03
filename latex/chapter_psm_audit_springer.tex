@@ -188,6 +188,15 @@ A search result filtered purely by score can harbor systematic biochemical and a
     \item \textbf{Shared Peptides:} Because gene duplication and homologous domains generate identical sequence segments across distinct proteins, a single peptide can map to multiple accessions. In \texttt{PSMatch}, \texttt{makeAdjacencyMatrix} and \texttt{ConnectedComponents} construct bipartite graphs linking peptides to proteins \cite{nesvizhskii2005interpretation, nesvizhskii2010survey}, partitioning the identification space into independent clusters.
 \end{enumerate}
 
+\subsection{Scaling Database Search and Processing to Large Cohorts}
+When extending PSM auditing from a single injection to cohorts of hundreds or thousands of LC--MS runs, four additional scalability challenges arise:
+\begin{enumerate}
+    \item \textbf{Search-Space Inflation:} Expanding the FASTA database or adding unnecessary variable modifications increases the number of candidate peptides evaluated per spectrum, shifting the decoy score distribution upward and reducing sensitivity at a fixed $1\%$ target--decoy FDR \cite{elias2007target, nesvizhskii2010survey}.
+    \item \textbf{Cohort-Level FDR Accumulation:} Aggregating per-run $1\%$ FDR tables across $N$ runs causes false target hits to scatter across distinct unseen proteins while true proteins recur, inflating global protein FDR far above $1\%$ \cite{gupta2009false}. Large cohorts require global experiment-level peptide and picked-protein FDR control \cite{savitski2015measuring}.
+    \item \textbf{Match-Between-Runs (MBR) False Transfers:} Transferring MS1 identifications across hundreds of runs without strict retention-time, $m/z$, and ion-mobility tolerances---and without MBR-specific FDR control---propagates false quantifications into noise peaks.
+    \item \textbf{I/O, Memory, and Reproducible Compute:} Multi-hundred-gigabyte raw cohorts cannot be loaded into R RAM as profile spectra. Production pipelines centroid vendor files into indexed \texttt{.mzML} or HDF5-backed \texttt{.mzMLb}, execute database search in pinned HPC containers (e.g., \texttt{nf-core/quantms}) with logged FASTA checksums, and import the resulting compact tables into \texttt{PSMatch} and \texttt{QFeatures} \cite{gatto2023psmatch, gatto2023qfeatures}.
+\end{enumerate}
+
 % =============================================================================
 \section{Hands-on R Laboratory: Auditing PSM Datasets}
 % =============================================================================

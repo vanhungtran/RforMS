@@ -1434,6 +1434,60 @@ figure img:not(.no-zoom) {
   visibility: visible;
 }
 
+/* Theater Curtains Reveal (Parting Drapes) */
+#lbCurtainLeft,
+#lbCurtainRight {
+  position: fixed;
+  z-index: 10052;
+  top: 0;
+  width: 50.5%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(15, 23, 42, 0.96) 0px,
+      rgba(30, 41, 59, 0.94) 18px,
+      rgba(15, 23, 42, 0.98) 36px,
+      rgba(44, 87, 121, 0.90) 52px,
+      rgba(15, 23, 42, 0.96) 68px
+    );
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.28s ease,
+              visibility 0.28s ease;
+  will-change: transform, opacity;
+}
+#lbCurtainLeft {
+  left: 0;
+  transform-origin: left center;
+  box-shadow: inset -12px 0 28px rgba(0, 0, 0, 0.55);
+  transform: translateX(0);
+}
+#lbCurtainRight {
+  right: 0;
+  transform-origin: right center;
+  box-shadow: inset 12px 0 28px rgba(0, 0, 0, 0.55);
+  transform: translateX(0);
+}
+#lbCurtainLeft.lb-curtain-closed,
+#lbCurtainRight.lb-curtain-closed {
+  opacity: 0.92;
+  visibility: visible;
+  transform: translateX(0);
+}
+#lbCurtainLeft.lb-curtain-parted {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-105%) skewX(-3deg);
+}
+#lbCurtainRight.lb-curtain-parted {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(105%) skewX(3deg);
+}
+
 #lbCenter,
 #lbBottomContainer {
   position: fixed;
@@ -1720,6 +1774,8 @@ figure img:not(.no-zoom) {
   function initSlimbox() {
     const markup = `
       <div id="lbOverlay"></div>
+      <div id="lbCurtainLeft"></div>
+      <div id="lbCurtainRight"></div>
       <div id="lbCenter">
         <div id="lbImageWrap">
           <img id="lbImage" alt="" />
@@ -1745,6 +1801,8 @@ figure img:not(.no-zoom) {
     document.body.insertAdjacentHTML('beforeend', markup);
 
     const overlay    = document.getElementById('lbOverlay');
+    const curtainL   = document.getElementById('lbCurtainLeft');
+    const curtainR   = document.getElementById('lbCurtainRight');
     const center     = document.getElementById('lbCenter');
     const imageWrap  = document.getElementById('lbImageWrap');
     const lbImg      = document.getElementById('lbImage');
@@ -1954,18 +2012,33 @@ figure img:not(.no-zoom) {
       const geom = computeBoxGeometry(img.naturalWidth || startRect.width, img.naturalHeight || startRect.height);
       overlay.classList.add('lb-active');
 
-      // FLIP step 2: fly smoothly to centered white-bordered Slimbox frame
+      // Curtains step 1: snap drapes closed over viewport, then smoothly part left & right
+      curtainL.style.transition = 'none';
+      curtainR.style.transition = 'none';
+      curtainL.classList.remove('lb-curtain-parted');
+      curtainR.classList.remove('lb-curtain-parted');
+      curtainL.classList.add('lb-curtain-closed');
+      curtainR.classList.add('lb-curtain-closed');
+      void curtainL.offsetWidth;
+      curtainL.style.transition = '';
+      curtainR.style.transition = '';
+
+      // FLIP step 2 + Curtains step 2: morph figure to center as curtains part like theater drapes
       requestAnimationFrame(function() {
         center.style.left = geom.left + 'px';
         center.style.top = geom.top + 'px';
         center.style.width = geom.width + 'px';
         center.style.height = geom.height + 'px';
+        curtainL.classList.remove('lb-curtain-closed');
+        curtainR.classList.remove('lb-curtain-closed');
+        curtainL.classList.add('lb-curtain-parted');
+        curtainR.classList.add('lb-curtain-parted');
       });
 
-      // Step 3: slide Slimbox2 caption bar smoothly down after fly-out completes
+      // Step 3: slide Slimbox2 caption bar smoothly down after Morph + Curtains finish
       animTimers.push(setTimeout(function() {
         showFooter(geom, src, cap);
-      }, 320));
+      }, 360));
     }
 
     function closeSlimbox(e) {

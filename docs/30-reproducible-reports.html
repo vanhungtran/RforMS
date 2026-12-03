@@ -1863,997 +1863,549 @@ Wickham, H. ggplot2. 2016. <em>Elegant Graphics for Data Analysis</em>. Springer
 
 </main> <!-- /main -->
 <style>
-
 /* ============================================
-
-   SLIMBOX-STYLE FIGURE LIGHTBOX (Click to Zoom)
-
+   SLIMBOX2-STYLE FIGURE LIGHTBOX
    ============================================ */
-
 main img:not(.no-zoom),
-
 .content img:not(.no-zoom),
-
 figure img:not(.no-zoom) {
-
-  cursor: zoom-in;
-
+  cursor: pointer;
 }
 
-#rformsLbOverlay {
-
+#lbOverlay {
   position: fixed;
-
-  inset: 0;
-
   z-index: 10050;
-
-  background: rgba(10, 14, 23, 0.84);
-
-  backdrop-filter: blur(2px);
-
-  display: flex;
-
-  align-items: center;
-
-  justify-content: center;
-
-  padding: 24px;
-
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #000000;
+  cursor: pointer;
   opacity: 0;
-
   visibility: hidden;
-
-  transition: opacity 0.24s ease, visibility 0.24s ease;
-
-  cursor: zoom-out;
-
+  transition: opacity 0.4s ease, visibility 0.4s ease;
 }
-
-#rformsLbOverlay.lb-open {
-
-  opacity: 1;
-
+#lbOverlay.lb-active {
+  opacity: 0.8;
   visibility: visible;
-
 }
 
+#lbCenter,
+#lbBottomContainer {
+  position: fixed;
+  z-index: 10051;
+  left: 50%;
+  overflow: hidden;
+  background-color: #ffffff;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55);
+  display: none;
+}
 
+#lbCenter {
+  transition: width 0.4s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+              height 0.4s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+              top 0.4s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+              margin-left 0.4s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+}
 
-#rformsLbDialog {
-
+#lbImageWrap {
   position: relative;
-
-  background: #ffffff;
-
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
   border: 10px solid #ffffff;
-
-  border-radius: 6px;
-
-  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
-
-  max-width: 92vw;
-
-  max-height: 92vh;
-
-  display: flex;
-
-  flex-direction: column;
-
-  transform: scale(0.90);
-
+  background: #ffffff;
+  overflow: hidden;
   opacity: 0;
-
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
-
-  cursor: default;
-
-  overflow: hidden;
-
+  transition: opacity 0.4s ease;
 }
-
-#rformsLbOverlay.lb-open #rformsLbDialog {
-
-  transform: scale(1);
-
+#lbImageWrap.lb-visible {
   opacity: 1;
-
 }
 
-
-
-#rformsLbStage {
-
-  position: relative;
-
-  overflow: hidden;
-
-  background: #ffffff;
-
-  display: flex;
-
-  align-items: center;
-
-  justify-content: center;
-
-  min-width: 300px;
-
-  min-height: 220px;
-
-  max-width: calc(92vw - 20px);
-
-  max-height: calc(92vh - 95px);
-
-  user-select: none;
-
-}
-
-
-
-#rformsLbImg {
-
+#lbImage {
   display: block;
-
-  max-width: calc(92vw - 20px);
-
-  max-height: calc(92vh - 95px);
-
-  width: auto;
-
-  height: auto;
-
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-
   margin: 0 !important;
-
   border-radius: 0 !important;
-
   box-shadow: none !important;
-
   transform-origin: center center;
-
-  transition: transform 0.18s ease-out;
-
-  cursor: zoom-in;
-
+  transition: transform 0.2s ease-out;
+  user-select: none;
 }
 
-#rformsLbImg.lb-zoomed {
-
-  cursor: grab;
-
-}
-
-#rformsLbImg.lb-dragging {
-
-  cursor: grabbing;
-
-  transition: none;
-
-}
-
-
-
-.rforms-lb-nav {
-
+#lbPrevLink,
+#lbNextLink {
+  display: block;
   position: absolute;
-
-  top: 50%;
-
-  transform: translateY(-50%);
-
-  width: 42px;
-
-  height: 54px;
-
-  border: none;
-
-  border-radius: 4px;
-
-  background: rgba(15, 23, 42, 0.55);
-
-  color: #ffffff;
-
-  font-size: 24px;
-
-  line-height: 1;
-
+  top: 0;
+  width: 50%;
+  height: 100%;
+  outline: none;
+  text-decoration: none;
   cursor: pointer;
-
-  display: flex;
-
-  align-items: center;
-
-  justify-content: center;
-
-  opacity: 0.72;
-
-  transition: opacity 0.18s ease, background 0.18s ease;
-
-  z-index: 3;
-
+  z-index: 2;
 }
+#lbPrevLink::after,
+#lbNextLink::after {
+  content: '';
+  display: none;
+}
+#lbPrevLink { left: 0; }
+#lbNextLink { right: 0; }
 
-.rforms-lb-nav:hover {
-
+#lbPrevLink span,
+#lbNextLink span {
+  position: absolute;
+  top: 15%;
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #333333;
+  border: 1px solid #cccccc;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#lbPrevLink span { left: 0; border-left: none; }
+#lbNextLink span { right: 0; border-right: none; }
+#lbPrevLink:hover span,
+#lbNextLink:hover span {
   opacity: 1;
-
-  background: rgba(15, 23, 42, 0.85);
-
+}
+#lbPrevLink[hidden],
+#lbNextLink[hidden] {
+  display: none;
 }
 
-#rformsLbPrev { left: 10px; }
+#lbBottomContainer {
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+  transition: max-height 0.4s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+              opacity 0.35s ease;
+  max-height: 0;
+  opacity: 0;
+}
+#lbBottomContainer.lb-slide-down {
+  max-height: 220px;
+  opacity: 1;
+}
 
-#rformsLbNext { right: 10px; }
-
-.rforms-lb-nav[hidden] { display: none; }
-
-
-
-#rformsLbBottom {
-
-  display: flex;
-
-  align-items: flex-start;
-
-  justify-content: space-between;
-
-  gap: 14px;
-
-  padding: 10px 4px 2px 4px;
-
+#lbBottom {
+  font-family: Verdana, Arial, Geneva, Helvetica, sans-serif;
+  font-size: 11px;
+  color: #666666;
+  line-height: 1.45em;
+  text-align: left;
+  border: 10px solid #ffffff;
+  border-top-style: none;
   background: #ffffff;
-
-  color: #334155;
-
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-
-  font-size: 13px;
-
-  line-height: 1.45;
-
+  overflow: hidden;
 }
 
-
-
-#rformsLbMeta {
-
-  flex: 1 1 auto;
-
-  min-width: 0;
-
-}
-
-#rformsLbCaption {
-
-  font-weight: 600;
-
-  color: #0f172a;
-
-  margin-bottom: 2px;
-
-}
-
-#rformsLbSub {
-
-  font-size: 12px;
-
-  color: #64748b;
-
-  display: flex;
-
-  flex-wrap: wrap;
-
-  gap: 10px;
-
-  align-items: center;
-
-}
-
-#rformsLbSave {
-
-  color: #4682B4;
-
-  text-decoration: underline;
-
-  font-weight: 500;
-
-}
-
-#rformsLbSave:hover {
-
-  color: #C7257A;
-
-}
-
-
-
-#rformsLbTools {
-
-  display: flex;
-
-  align-items: center;
-
-  gap: 5px;
-
-  flex-shrink: 0;
-
-}
-
-.rforms-lb-btn {
-
-  border: 1px solid #cbd5e1;
-
-  background: #f8fafc;
-
-  color: #0f172a;
-
-  border-radius: 4px;
-
-  padding: 3px 9px;
-
-  font-size: 13px;
-
-  font-weight: 600;
-
+#lbCloseLink {
+  display: inline-block;
+  float: right;
+  padding: 4px 10px;
+  margin: 2px 0 4px 10px;
+  border: 1px solid #cccccc;
+  background: #f5f5f5;
+  color: #333333;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
   cursor: pointer;
-
-  line-height: 1.3;
-
-  transition: background 0.15s ease, border-color 0.15s ease;
-
 }
-
-.rforms-lb-btn:hover {
-
-  background: #e2e8f0;
-
-  border-color: #94a3b8;
-
-}
-
-#rformsLbClose {
-
-  background: #0f172a;
-
+#lbCloseLink::after { display: none; }
+#lbCloseLink:hover {
+  background: #222222;
   color: #ffffff;
-
-  border-color: #0f172a;
-
+  border-color: #222222;
 }
 
-#rformsLbClose:hover {
-
-  background: #C7257A;
-
-  border-color: #C7257A;
-
+#lbCaption,
+#lbNumber {
+  margin-right: 90px;
 }
-
+#lbCaption {
+  font-weight: 700;
+  color: #222222;
+  margin-bottom: 3px;
+}
+#lbSaveWrap {
+  margin: 2px 90px 3px 0;
+  font-size: 11px;
+  color: #666666;
+}
+#lbSaveLink {
+  color: #4682B4;
+  text-decoration: underline;
+  font-weight: 600;
+}
+#lbSaveLink::after { display: none; }
+#lbSaveLink:hover {
+  color: #C7257A;
+}
 </style>
 
-
-
 <script>
-
-// Zoom Controls + Slimbox-Style Figure Lightbox for Quarto Book
-
+// Zoom Controls + Slimbox2-Style Figure Lightbox for Quarto Book
 (function() {
-
   'use strict';
 
-
-
   // ==========================================================
-
   // 1. Floating Page Zoom Controls
-
   // ==========================================================
-
   function createZoomControls() {
-
     const controlsHTML = `
-
       <div class="zoom-controls" id="zoomControls">
-
         <button id="zoomInBtn" title="Zoom In (Ctrl +)">+</button>
-
         <button id="zoomOutBtn" title="Zoom Out (Ctrl -)">−</button>
-
         <button id="zoomResetBtn" title="Reset Zoom (Ctrl 0)">⌂</button>
-
         <div class="zoom-indicator" id="zoomIndicator">100%</div>
-
       </div>
-
     `;
-
     document.body.insertAdjacentHTML('beforeend', controlsHTML);
-
   }
-
-
 
   function getCurrentZoom() {
-
     const zoomClass = document.body.className.match(/zoom-(\d+)/);
-
     return zoomClass ? parseInt(zoomClass[1], 10) : 100;
-
   }
-
-
 
   function updateButtonStates(level) {
-
     const zoomInBtn = document.getElementById('zoomInBtn');
-
     const zoomOutBtn = document.getElementById('zoomOutBtn');
-
     const zoomResetBtn = document.getElementById('zoomResetBtn');
-
     if (zoomInBtn) zoomInBtn.disabled = level >= 200;
-
     if (zoomOutBtn) zoomOutBtn.disabled = level <= 50;
-
     if (zoomResetBtn) zoomResetBtn.disabled = level === 100;
-
   }
-
-
 
   function setZoom(level) {
-
     document.body.className = document.body.className
-
       .replace(/\bzoom-\d+\b/g, '')
-
       .trim();
-
     if (level !== 100) {
-
       document.body.classList.add(`zoom-${level}`);
-
     }
-
     const indicator = document.getElementById('zoomIndicator');
-
     if (indicator) indicator.textContent = `${level}%`;
-
     localStorage.setItem('bookZoomLevel', level);
-
     updateButtonStates(level);
-
   }
-
-
 
   function zoomIn() {
-
     const levels = [50, 75, 100, 125, 150, 200];
-
     const idx = levels.indexOf(getCurrentZoom());
-
     if (idx < levels.length - 1) setZoom(levels[idx + 1]);
-
   }
-
-
 
   function zoomOut() {
-
     const levels = [50, 75, 100, 125, 150, 200];
-
     const idx = levels.indexOf(getCurrentZoom());
-
     if (idx > 0) setZoom(levels[idx - 1]);
-
   }
-
-
 
   function resetZoom() {
-
     setZoom(100);
-
   }
-
-
 
   function initZoomControls() {
-
     createZoomControls();
-
     const zoomInBtn = document.getElementById('zoomInBtn');
-
     const zoomOutBtn = document.getElementById('zoomOutBtn');
-
     const zoomResetBtn = document.getElementById('zoomResetBtn');
-
     if (zoomInBtn) zoomInBtn.addEventListener('click', zoomIn);
-
     if (zoomOutBtn) zoomOutBtn.addEventListener('click', zoomOut);
-
     if (zoomResetBtn) zoomResetBtn.addEventListener('click', resetZoom);
 
-
-
     document.addEventListener('keydown', function(e) {
-
       if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '=')) {
-
         e.preventDefault();
-
         zoomIn();
-
       } else if ((e.ctrlKey || e.metaKey) && e.key === '-') {
-
         e.preventDefault();
-
         zoomOut();
-
       } else if ((e.ctrlKey || e.metaKey) && e.key === '0') {
-
         e.preventDefault();
-
         resetZoom();
-
       }
-
     });
-
-
 
     const savedZoom = localStorage.getItem('bookZoomLevel');
-
     setZoom(savedZoom ? parseInt(savedZoom, 10) : 100);
-
   }
 
-
-
   // ==========================================================
-
-  // 2. Slimbox-Style Click-to-Zoom Figure Lightbox
-
+  // 2. Slimbox2 Choreography (400ms Overlay -> Morph Box -> Fade Image -> Slide Caption)
   // ==========================================================
-
-  function initFigureLightbox() {
-
-    const modalHTML = `
-
-      <div id="rformsLbOverlay" role="dialog" aria-modal="true" aria-label="Figure viewer">
-
-        <div id="rformsLbDialog">
-
-          <div id="rformsLbStage">
-
-            <button id="rformsLbPrev" class="rforms-lb-nav" title="Previous figure (Left arrow)" aria-label="Previous">&#8249;</button>
-
-            <img id="rformsLbImg" alt="" />
-
-            <button id="rformsLbNext" class="rforms-lb-nav" title="Next figure (Right arrow)" aria-label="Next">&#8250;</button>
-
-          </div>
-
-          <div id="rformsLbBottom">
-
-            <div id="rformsLbMeta">
-
-              <div id="rformsLbCaption"></div>
-
-              <div id="rformsLbSub">
-
-                <span id="rformsLbCounter"></span>
-
-                <a id="rformsLbSave" href="#" target="_blank" rel="noopener">Open / Save image</a>
-
-              </div>
-
-            </div>
-
-            <div id="rformsLbTools">
-
-              <button id="rformsLbZoomOut" class="rforms-lb-btn" title="Zoom out (-)">−</button>
-
-              <button id="rformsLbZoomReset" class="rforms-lb-btn" title="Reset (100%)">100%</button>
-
-              <button id="rformsLbZoomIn" class="rforms-lb-btn" title="Zoom in (+)">+</button>
-
-              <button id="rformsLbClose" class="rforms-lb-btn" title="Close (Esc)">✕ Close</button>
-
-            </div>
-
-          </div>
-
+  function initSlimbox() {
+    const markup = `
+      <div id="lbOverlay"></div>
+      <div id="lbCenter">
+        <div id="lbImageWrap">
+          <img id="lbImage" alt="" />
+          <a id="lbPrevLink" href="#" title="Previous (Left arrow)"><span>&lsaquo; Prev</span></a>
+          <a id="lbNextLink" href="#" title="Next (Right arrow)"><span>Next &rsaquo;</span></a>
         </div>
-
       </div>
-
+      <div id="lbBottomContainer">
+        <div id="lbBottom">
+          <a id="lbCloseLink" href="#" title="Close (Esc)">Close &times;</a>
+          <div id="lbCaption"></div>
+          <div id="lbSaveWrap"><a id="lbSaveLink" href="#" target="_blank" rel="noopener">link to image</a> (right-click to save)</div>
+          <div id="lbNumber"></div>
+          <div style="clear: both;"></div>
+        </div>
+      </div>
     `;
+    document.body.insertAdjacentHTML('beforeend', markup);
 
-    document.body.insertAdjacentHTML('beforeend', modalHTML);
-
-
-
-    const overlay = document.getElementById('rformsLbOverlay');
-
-    const dialog  = document.getElementById('rformsLbDialog');
-
-    const stage   = document.getElementById('rformsLbStage');
-
-    const lbImg   = document.getElementById('rformsLbImg');
-
-    const capEl   = document.getElementById('rformsLbCaption');
-
-    const cntEl   = document.getElementById('rformsLbCounter');
-
-    const saveEl  = document.getElementById('rformsLbSave');
-
-    const prevBtn = document.getElementById('rformsLbPrev');
-
-    const nextBtn = document.getElementById('rformsLbNext');
-
-    const zInBtn  = document.getElementById('rformsLbZoomIn');
-
-    const zOutBtn = document.getElementById('rformsLbZoomOut');
-
-    const zRstBtn = document.getElementById('rformsLbZoomReset');
-
-    const clsBtn  = document.getElementById('rformsLbClose');
-
-
+    const overlay   = document.getElementById('lbOverlay');
+    const center    = document.getElementById('lbCenter');
+    const imageWrap = document.getElementById('lbImageWrap');
+    const lbImg     = document.getElementById('lbImage');
+    const prevLink  = document.getElementById('lbPrevLink');
+    const nextLink  = document.getElementById('lbNextLink');
+    const bottomBox = document.getElementById('lbBottomContainer');
+    const closeLink = document.getElementById('lbCloseLink');
+    const captionEl = document.getElementById('lbCaption');
+    const saveLink  = document.getElementById('lbSaveLink');
+    const numberEl  = document.getElementById('lbNumber');
 
     let gallery = [];
+    let activeIdx = -1;
+    let isOpen = false;
+    let animTimers = [];
+    let wheelScale = 1;
 
-    let currentIdx = -1;
-
-    let scale = 1;
-
-    let panX = 0;
-
-    let panY = 0;
-
-    let dragging = false;
-
-    let dragStartX = 0;
-
-    let dragStartY = 0;
-
-    let movedDuringDrag = false;
-
-
+    function clearTimers() {
+      animTimers.forEach(t => clearTimeout(t));
+      animTimers = [];
+    }
 
     function getZoomableImages() {
-
       const imgs = Array.from(document.querySelectorAll('main img, .content img, article img'));
-
       return imgs.filter(img => {
-
         if (img.classList.contains('no-zoom')) return false;
-
-        if (img.closest('#rformsLbOverlay, .sidebar, nav, header, footer')) return false;
-
+        if (img.closest('#lbCenter, #lbBottomContainer, .sidebar, nav, header, footer')) return false;
         if (img.naturalWidth > 0 && img.naturalWidth < 60 && img.naturalHeight < 60) return false;
-
         return true;
-
       });
-
     }
-
-
 
     function getCaption(img) {
-
       const fig = img.closest('figure');
-
       if (fig) {
-
         const fc = fig.querySelector('figcaption');
-
         if (fc && fc.textContent.trim()) return fc.textContent.trim();
-
       }
-
       return img.getAttribute('alt') || img.getAttribute('title') || '';
-
     }
 
+    function computeBoxGeometry(natW, natH) {
+      const maxW = Math.max(320, window.innerWidth - 60);
+      const maxH = Math.max(240, window.innerHeight - 150);
+      const border = 20; // 10px left + 10px right
+      const availW = maxW - border;
+      const availH = maxH - border;
 
-
-    function applyTransform() {
-
-      if (scale <= 1) {
-
-        scale = 1;
-
-        panX = 0;
-
-        panY = 0;
-
-        lbImg.classList.remove('lb-zoomed');
-
-      } else {
-
-        lbImg.classList.add('lb-zoomed');
-
-      }
-
-      lbImg.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
-
-      zRstBtn.textContent = `${Math.round(scale * 100)}%`;
-
+      let w = natW || 700;
+      let h = natH || 500;
+      const ratio = Math.min(availW / w, availH / h, 1);
+      w = Math.round(w * ratio) + border;
+      h = Math.round(h * ratio) + border;
+      const top = Math.max(20, Math.round((window.innerHeight - h - 76) / 2));
+      return { width: w, height: h, top: top };
     }
 
-
-
-    function showSlide(idx) {
-
+    function showImage(idx, isInitial) {
       if (!gallery.length) return;
+      clearTimers();
+      activeIdx = idx;
+      wheelScale = 1;
+      lbImg.style.transform = 'scale(1)';
 
-      currentIdx = (idx + gallery.length) % gallery.length;
+      // Hide current image & collapse bottom bar before morphing
+      imageWrap.classList.remove('lb-visible');
+      bottomBox.classList.remove('lb-slide-down');
+      bottomBox.style.display = 'none';
 
-      const target = gallery[currentIdx];
-
-      scale = 1;
-
-      panX = 0;
-
-      panY = 0;
-
-      applyTransform();
-
-
-
-      lbImg.src = target.currentSrc || target.src;
-
-      lbImg.alt = target.alt || '';
-
+      const target = gallery[activeIdx];
+      const src = target.currentSrc || target.src;
       const cap = getCaption(target);
 
-      capEl.textContent = cap;
+      const preloader = new Image();
+      preloader.onload = function() {
+        const geom = computeBoxGeometry(preloader.naturalWidth, preloader.naturalHeight);
 
-      capEl.style.display = cap ? 'block' : 'none';
+        // Morph #lbCenter smoothly from initial 400x400 (or previous slide) to target image size
+        requestAnimationFrame(function() {
+          center.style.width = geom.width + 'px';
+          center.style.height = geom.height + 'px';
+          center.style.top = geom.top + 'px';
+          center.style.marginLeft = (-Math.round(geom.width / 2)) + 'px';
+        });
 
-      cntEl.textContent = `Figure ${currentIdx + 1} of ${gallery.length}`;
+        // After 400ms box morph, fade image in
+        animTimers.push(setTimeout(function() {
+          lbImg.src = src;
+          lbImg.alt = target.alt || '';
+          prevLink.hidden = (activeIdx <= 0);
+          nextLink.hidden = (activeIdx >= gallery.length - 1);
+          imageWrap.classList.add('lb-visible');
 
-      saveEl.href = lbImg.src;
+          // After image starts fading in, slide bottom caption box smoothly down
+          animTimers.push(setTimeout(function() {
+            captionEl.textContent = cap;
+            captionEl.style.display = cap ? 'block' : 'none';
+            saveLink.href = src;
+            numberEl.textContent = gallery.length > 1
+              ? `Image ${activeIdx + 1} of ${gallery.length}`
+              : '';
 
+            bottomBox.style.width = geom.width + 'px';
+            bottomBox.style.marginLeft = (-Math.round(geom.width / 2)) + 'px';
+            bottomBox.style.top = (geom.top + geom.height) + 'px';
+            bottomBox.style.display = 'block';
 
-
-      const multi = gallery.length > 1;
-
-      prevBtn.hidden = !multi;
-
-      nextBtn.hidden = !multi;
-
+            requestAnimationFrame(function() {
+              bottomBox.classList.add('lb-slide-down');
+            });
+          }, 260));
+        }, isInitial ? 380 : 380));
+      };
+      preloader.src = src;
     }
 
-
-
-    function openLightbox(img) {
-
+    function openSlimbox(img) {
       gallery = getZoomableImages();
-
-      const idx = gallery.indexOf(img);
-
+      let idx = gallery.indexOf(img);
       if (idx === -1) {
-
         gallery = [img];
-
-        showSlide(0);
-
-      } else {
-
-        showSlide(idx);
-
+        idx = 0;
       }
 
-      overlay.classList.add('lb-open');
+      isOpen = true;
+      clearTimers();
 
-      document.body.style.overflow = 'hidden';
+      // Start from Slimbox2's signature 400x400 centered white box
+      const initW = Math.min(400, window.innerWidth - 40);
+      const initH = Math.min(400, window.innerHeight - 120);
+      const initTop = Math.max(20, Math.round((window.innerHeight - initH - 60) / 2));
 
+      center.style.transition = 'none';
+      center.style.width = initW + 'px';
+      center.style.height = initH + 'px';
+      center.style.top = initTop + 'px';
+      center.style.marginLeft = (-Math.round(initW / 2)) + 'px';
+      center.style.display = 'block';
+      imageWrap.classList.remove('lb-visible');
+      bottomBox.classList.remove('lb-slide-down');
+      bottomBox.style.display = 'none';
+
+      // Force reflow so transition animates from 400x400 -> image size
+      void center.offsetWidth;
+      center.style.transition = '';
+
+      overlay.classList.add('lb-active');
+      showImage(idx, true);
     }
 
-
-
-    function closeLightbox() {
-
-      overlay.classList.remove('lb-open');
-
-      document.body.style.overflow = '';
-
+    function closeSlimbox(e) {
+      if (e) e.preventDefault();
+      if (!isOpen) return;
+      isOpen = false;
+      clearTimers();
+      bottomBox.classList.remove('lb-slide-down');
+      imageWrap.classList.remove('lb-visible');
+      overlay.classList.remove('lb-active');
+      animTimers.push(setTimeout(function() {
+        center.style.display = 'none';
+        bottomBox.style.display = 'none';
+      }, 360));
     }
 
-
-
-    // Click on any content figure opens lightbox (capture phase to override legacy glightbox)
-
+    // Intercept clicks on any content figure (capture phase)
     document.addEventListener('click', function(e) {
-
       const img = e.target.closest('main img, .content img, article img');
-
       if (!img) return;
-
-      if (img.closest('#rformsLbOverlay, .sidebar, nav, header, footer')) return;
-
+      if (img.closest('#lbCenter, #lbBottomContainer, .sidebar, nav, header, footer')) return;
       if (img.classList.contains('no-zoom')) return;
-
       e.preventDefault();
-
       e.stopPropagation();
-
       e.stopImmediatePropagation();
-
-      openLightbox(img);
-
+      openSlimbox(img);
     }, true);
 
+    overlay.addEventListener('click', closeSlimbox);
+    closeLink.addEventListener('click', closeSlimbox);
 
-
-    // Backdrop click zooms out and closes
-
-    overlay.addEventListener('click', function(e) {
-
-      if (e.target === overlay) closeLightbox();
-
-    });
-
-    dialog.addEventListener('click', function(e) {
-
-      e.stopPropagation();
-
-    });
-
-
-
-    // Click image inside lightbox: toggle 1x <-> 1.85x zoom (if not dragging)
-
-    lbImg.addEventListener('click', function() {
-
-      if (movedDuringDrag) {
-
-        movedDuringDrag = false;
-
-        return;
-
-      }
-
-      scale = scale > 1.05 ? 1 : 1.85;
-
-      if (scale === 1) { panX = 0; panY = 0; }
-
-      applyTransform();
-
-    });
-
-
-
-    // Mouse-wheel zoom inside stage
-
-    stage.addEventListener('wheel', function(e) {
-
+    prevLink.addEventListener('click', function(e) {
       e.preventDefault();
+      if (activeIdx > 0) showImage(activeIdx - 1, false);
+    });
+    nextLink.addEventListener('click', function(e) {
+      e.preventDefault();
+      if (activeIdx < gallery.length - 1) showImage(activeIdx + 1, false);
+    });
 
-      const delta = e.deltaY < 0 ? 0.25 : -0.25;
-
-      scale = Math.min(3.5, Math.max(1, scale + delta));
-
-      applyTransform();
-
+    // Optional smooth mouse-wheel zoom inside the morphed Slimbox frame
+    imageWrap.addEventListener('wheel', function(e) {
+      if (!isOpen) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.2 : -0.2;
+      wheelScale = Math.min(3, Math.max(1, wheelScale + delta));
+      lbImg.style.transform = `scale(${wheelScale})`;
     }, { passive: false });
 
-
-
-    // Drag to pan when zoomed in
-
-    lbImg.addEventListener('mousedown', function(e) {
-
-      if (scale <= 1) return;
-
-      e.preventDefault();
-
-      dragging = true;
-
-      movedDuringDrag = false;
-
-      dragStartX = e.clientX - panX;
-
-      dragStartY = e.clientY - panY;
-
-      lbImg.classList.add('lb-dragging');
-
-    });
-
-    window.addEventListener('mousemove', function(e) {
-
-      if (!dragging) return;
-
-      movedDuringDrag = true;
-
-      panX = e.clientX - dragStartX;
-
-      panY = e.clientY - dragStartY;
-
-      lbImg.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
-
-    });
-
-    window.addEventListener('mouseup', function() {
-
-      if (!dragging) return;
-
-      dragging = false;
-
-      lbImg.classList.remove('lb-dragging');
-
-    });
-
-
-
-    // Toolbar buttons
-
-    prevBtn.addEventListener('click', () => showSlide(currentIdx - 1));
-
-    nextBtn.addEventListener('click', () => showSlide(currentIdx + 1));
-
-    zInBtn.addEventListener('click', () => { scale = Math.min(3.5, scale + 0.35); applyTransform(); });
-
-    zOutBtn.addEventListener('click', () => { scale = Math.max(1, scale - 0.35); applyTransform(); });
-
-    zRstBtn.addEventListener('click', () => { scale = 1; panX = 0; panY = 0; applyTransform(); });
-
-    clsBtn.addEventListener('click', closeLightbox);
-
-
-
-    // Keyboard shortcuts when lightbox is open
-
+    // Slimbox2 keyboard shortcuts: Esc / X / C close, Left / P prev, Right / N next
     document.addEventListener('keydown', function(e) {
-
-      if (!overlay.classList.contains('lb-open')) return;
-
-      if (e.key === 'Escape') { closeLightbox(); }
-
-      else if (e.key === 'ArrowLeft') { showSlide(currentIdx - 1); }
-
-      else if (e.key === 'ArrowRight') { showSlide(currentIdx + 1); }
-
-      else if (e.key === '+' || e.key === '=') { scale = Math.min(3.5, scale + 0.35); applyTransform(); }
-
-      else if (e.key === '-') { scale = Math.max(1, scale - 0.35); applyTransform(); }
-
-      else if (e.key === '0') { scale = 1; panX = 0; panY = 0; applyTransform(); }
-
+      if (!isOpen) return;
+      const k = e.key.toLowerCase();
+      if (k === 'escape' || k === 'x' || k === 'c') {
+        closeSlimbox();
+      } else if ((k === 'arrowleft' || k === 'p') && activeIdx > 0) {
+        showImage(activeIdx - 1, false);
+      } else if ((k === 'arrowright' || k === 'n') && activeIdx < gallery.length - 1) {
+        showImage(activeIdx + 1, false);
+      }
     });
 
+    // Reposition smoothly on window resize
+    window.addEventListener('resize', function() {
+      if (!isOpen || activeIdx < 0) return;
+      const geom = computeBoxGeometry(lbImg.naturalWidth, lbImg.naturalHeight);
+      center.style.width = geom.width + 'px';
+      center.style.height = geom.height + 'px';
+      center.style.top = geom.top + 'px';
+      center.style.marginLeft = (-Math.round(geom.width / 2)) + 'px';
+      bottomBox.style.width = geom.width + 'px';
+      bottomBox.style.marginLeft = (-Math.round(geom.width / 2)) + 'px';
+      bottomBox.style.top = (geom.top + geom.height) + 'px';
+    });
   }
-
-
 
   function initAll() {
-
     initZoomControls();
-
-    initFigureLightbox();
-
+    initSlimbox();
   }
-
-
 
   if (document.readyState === 'loading') {
-
     document.addEventListener('DOMContentLoaded', initAll);
-
   } else {
-
     initAll();
-
   }
-
 })();
-
 </script>
 
 <script id="quarto-html-after-body" type="application/javascript">

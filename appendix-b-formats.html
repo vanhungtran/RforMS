@@ -98,7 +98,7 @@ div.csl-indent {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-eb89a3e8467b0347e4822c73f939f1c7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-a806231a2ff89bd67abf7ff814779758.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-aead70fb2d5e458ceee0ad2d6763763c.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -578,7 +578,7 @@ window.Quarto = {
 <p><em>A mass spectrometer is a digital sensor that outputs raw binary streams. Open scientific progress requires standardized, vendor-neutral file formats that decouple data acquisition from data analysis.</em></p>
 </blockquote>
 <p>Mass spectrometry experiments pass through multiple data representations between physical ion detection and final statistical modeling: 1. Closed vendor formats generated in real time by instrument hardware controllers. 2. Standardized open XML and binary containers for raw spectra and chromatograms. 3. Structured tabular and relational formats for peptide identifications, protein inferences, and quantified metabolite feature tables.</p>
-<p>This appendix provides a comprehensive technical reference for the mass spectrometry file formats supported across the Bioconductor and CRAN ecosystems, detailing their underlying schemas, binary compression algorithms, controlled vocabularies, and conversion protocols.</p>
+<p>This appendix provides a technical reference for the mass spectrometry file formats supported across the Bioconductor and CRAN ecosystems, detailing their underlying schemas, binary compression algorithms, controlled vocabularies, and conversion protocols.</p>
 <hr>
 <section id="proprietary-vendor-formats" class="level2">
 <h2 class="anchored" data-anchor-id="proprietary-vendor-formats">1. Proprietary Vendor Formats</h2>
@@ -593,7 +593,7 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Proprietary vendor files should be treated as <strong>read-only primary evidence</strong>. Never modify, overwrite, or re-save raw vendor files in place. Furthermore, multi-component formats (such as Agilent <code>.d</code>, Bruker <code>.d</code>, and SCIEX <code>.wiff</code>/<code>.wiff.scan</code>) represent unified file systems: moving, renaming, or deleting sub-files corrupts the internal pointers, rendering the entire dataset unreadable.</p>
+<p>Proprietary vendor files should be treated as <strong>read-only primary evidence</strong>. Never modify, overwrite, or re-save raw vendor files in place. multi-component formats (such as Agilent <code>.d</code>, Bruker <code>.d</code>, and SCIEX <code>.wiff</code>/<code>.wiff.scan</code>) represent unified file systems: moving, renaming, or deleting sub-files corrupts the internal pointers, rendering the entire dataset unreadable.</p>
 </div>
 </div>
 <table class="caption-top table">
@@ -864,7 +864,7 @@ PEP  EACFAVEGPK P02768       2      555.26          845000</code></pre>
 <li><strong><code>indexedmzML</code></strong> is the gold standard for raw spectra, providing semantic consistency via the PSI-MS controlled vocabulary, compact size via zlib/numpress compression, and <span class="math inline">O(1)</span> random access via byte-offset tables.</li>
 <li><strong><code>imzML</code></strong> splits metadata and binary signals into an XML (<code>.imzML</code>) and binary (<code>.ibd</code>) pair to support massive spatial imaging datasets.</li>
 <li><strong><code>mzIdentML</code></strong> and <strong><code>mzTab</code></strong> provide vendor-neutral formats for search engine identifications, FDR statistics, and sample-level quantification matrices.</li>
-<li>Vendor peak-picking (<code>msconvert --filter "peakPicking vendor"</code>) should always be enabled during conversion to leverage instrument-specific centroiding algorithms.</li>
+<li>Vendor peak-picking (<code>msconvert --filter "peakPicking vendor"</code>) should always be enabled during conversion to use instrument-specific centroiding algorithms.</li>
 </ul>
 
 
@@ -893,14 +893,208 @@ Schramm, Thorsten, Andreas Hester, Ivo Klinkert, et al. 2012. <span>“Imz<span>
 </section>
 
 </main> <!-- /main -->
-<script>
-// Zoom Controls for Quarto Book
-// Adds interactive zoom in/out functionality
+<style>
+/* ============================================
+   SLIMBOX2-STYLE FIGURE LIGHTBOX
+   ============================================ */
+main img:not(.no-zoom),
+.content img:not(.no-zoom),
+figure img:not(.no-zoom) {
+  cursor: pointer;
+}
 
+#lbOverlay {
+  position: fixed;
+  z-index: 10050;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #000000;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+#lbOverlay.lb-active {
+  opacity: 0.8;
+  visibility: visible;
+}
+
+#lbCenter,
+#lbBottomContainer {
+  position: fixed;
+  z-index: 10051;
+  left: 50%;
+  overflow: hidden;
+  background-color: #ffffff;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55);
+  display: none;
+}
+
+#lbCenter {
+  transition: width 0.4s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+              height 0.4s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+              top 0.4s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+              margin-left 0.4s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+}
+
+#lbImageWrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 10px solid #ffffff;
+  background: #ffffff;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+#lbImageWrap.lb-visible {
+  opacity: 1;
+}
+
+#lbImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform-origin: center center;
+  transition: transform 0.2s ease-out;
+  user-select: none;
+}
+
+#lbPrevLink,
+#lbNextLink {
+  display: block;
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  outline: none;
+  text-decoration: none;
+  cursor: pointer;
+  z-index: 2;
+}
+#lbPrevLink::after,
+#lbNextLink::after {
+  content: '';
+  display: none;
+}
+#lbPrevLink { left: 0; }
+#lbNextLink { right: 0; }
+
+#lbPrevLink span,
+#lbNextLink span {
+  position: absolute;
+  top: 15%;
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #333333;
+  border: 1px solid #cccccc;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#lbPrevLink span { left: 0; border-left: none; }
+#lbNextLink span { right: 0; border-right: none; }
+#lbPrevLink:hover span,
+#lbNextLink:hover span {
+  opacity: 1;
+}
+#lbPrevLink[hidden],
+#lbNextLink[hidden] {
+  display: none;
+}
+
+#lbBottomContainer {
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+  transition: max-height 0.4s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+              opacity 0.35s ease;
+  max-height: 0;
+  opacity: 0;
+}
+#lbBottomContainer.lb-slide-down {
+  max-height: 220px;
+  opacity: 1;
+}
+
+#lbBottom {
+  font-family: Verdana, Arial, Geneva, Helvetica, sans-serif;
+  font-size: 11px;
+  color: #666666;
+  line-height: 1.45em;
+  text-align: left;
+  border: 10px solid #ffffff;
+  border-top-style: none;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+#lbCloseLink {
+  display: inline-block;
+  float: right;
+  padding: 4px 10px;
+  margin: 2px 0 4px 10px;
+  border: 1px solid #cccccc;
+  background: #f5f5f5;
+  color: #333333;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+#lbCloseLink::after { display: none; }
+#lbCloseLink:hover {
+  background: #222222;
+  color: #ffffff;
+  border-color: #222222;
+}
+
+#lbCaption,
+#lbNumber {
+  margin-right: 90px;
+}
+#lbCaption {
+  font-weight: 700;
+  color: #222222;
+  margin-bottom: 3px;
+}
+#lbSaveWrap {
+  margin: 2px 90px 3px 0;
+  font-size: 11px;
+  color: #666666;
+}
+#lbSaveLink {
+  color: #4682B4;
+  text-decoration: underline;
+  font-weight: 600;
+}
+#lbSaveLink::after { display: none; }
+#lbSaveLink:hover {
+  color: #C7257A;
+}
+</style>
+
+<script>
+// Zoom Controls + Slimbox2-Style Figure Lightbox for Quarto Book
 (function() {
   'use strict';
-  
-  // Create zoom controls HTML
+
+  // ==========================================================
+  // 1. Floating Page Zoom Controls
+  // ==========================================================
   function createZoomControls() {
     const controlsHTML = `
       <div class="zoom-controls" id="zoomControls">
@@ -910,172 +1104,338 @@ Schramm, Thorsten, Andreas Hester, Ivo Klinkert, et al. 2012. <span>“Imz<span>
         <div class="zoom-indicator" id="zoomIndicator">100%</div>
       </div>
     `;
-    
     document.body.insertAdjacentHTML('beforeend', controlsHTML);
   }
-  
-  // Get current zoom level
+
   function getCurrentZoom() {
     const zoomClass = document.body.className.match(/zoom-(\d+)/);
-    return zoomClass ? parseInt(zoomClass[1]) : 100;
+    return zoomClass ? parseInt(zoomClass[1], 10) : 100;
   }
-  
-  // Set zoom level
-  function setZoom(level) {
-    // Remove existing zoom classes
-    document.body.className = document.body.className
-      .replace(/\bzoom-\d+\b/g, '')
-      .trim();
-    
-    // Add new zoom class
-    if (level !== 100) {
-      document.body.classList.add(`zoom-${level}`);
-    }
-    
-    // Update indicator
-    const indicator = document.getElementById('zoomIndicator');
-    if (indicator) {
-      indicator.textContent = `${level}%`;
-    }
-    
-    // Save to localStorage
-    localStorage.setItem('bookZoomLevel', level);
-    
-    // Update button states
-    updateButtonStates(level);
-  }
-  
-  // Update button enabled/disabled states
+
   function updateButtonStates(level) {
     const zoomInBtn = document.getElementById('zoomInBtn');
     const zoomOutBtn = document.getElementById('zoomOutBtn');
     const zoomResetBtn = document.getElementById('zoomResetBtn');
-    
-    if (zoomInBtn) {
-      zoomInBtn.disabled = level >= 200;
-    }
-    if (zoomOutBtn) {
-      zoomOutBtn.disabled = level <= 50;
-    }
-    if (zoomResetBtn) {
-      zoomResetBtn.disabled = level === 100;
-    }
+    if (zoomInBtn) zoomInBtn.disabled = level >= 200;
+    if (zoomOutBtn) zoomOutBtn.disabled = level <= 50;
+    if (zoomResetBtn) zoomResetBtn.disabled = level === 100;
   }
-  
-  // Zoom in
+
+  function setZoom(level) {
+    document.body.className = document.body.className
+      .replace(/\bzoom-\d+\b/g, '')
+      .trim();
+    if (level !== 100) {
+      document.body.classList.add(`zoom-${level}`);
+    }
+    const indicator = document.getElementById('zoomIndicator');
+    if (indicator) indicator.textContent = `${level}%`;
+    localStorage.setItem('bookZoomLevel', level);
+    updateButtonStates(level);
+  }
+
   function zoomIn() {
-    const current = getCurrentZoom();
     const levels = [50, 75, 100, 125, 150, 200];
-    const currentIndex = levels.indexOf(current);
-    
-    if (currentIndex < levels.length - 1) {
-      setZoom(levels[currentIndex + 1]);
-    }
+    const idx = levels.indexOf(getCurrentZoom());
+    if (idx < levels.length - 1) setZoom(levels[idx + 1]);
   }
-  
-  // Zoom out
+
   function zoomOut() {
-    const current = getCurrentZoom();
     const levels = [50, 75, 100, 125, 150, 200];
-    const currentIndex = levels.indexOf(current);
-    
-    if (currentIndex > 0) {
-      setZoom(levels[currentIndex - 1]);
-    }
+    const idx = levels.indexOf(getCurrentZoom());
+    if (idx > 0) setZoom(levels[idx - 1]);
   }
-  
-  // Reset zoom
+
   function resetZoom() {
     setZoom(100);
   }
-  
-  // Initialize zoom controls
+
   function initZoomControls() {
-    // Create controls
     createZoomControls();
-    
-    // Attach event listeners
     const zoomInBtn = document.getElementById('zoomInBtn');
     const zoomOutBtn = document.getElementById('zoomOutBtn');
     const zoomResetBtn = document.getElementById('zoomResetBtn');
-    
-    if (zoomInBtn) {
-      zoomInBtn.addEventListener('click', zoomIn);
-    }
-    if (zoomOutBtn) {
-      zoomOutBtn.addEventListener('click', zoomOut);
-    }
-    if (zoomResetBtn) {
-      zoomResetBtn.addEventListener('click', resetZoom);
-    }
-    
-    // Keyboard shortcuts
+    if (zoomInBtn) zoomInBtn.addEventListener('click', zoomIn);
+    if (zoomOutBtn) zoomOutBtn.addEventListener('click', zoomOut);
+    if (zoomResetBtn) zoomResetBtn.addEventListener('click', resetZoom);
+
     document.addEventListener('keydown', function(e) {
-      // Ctrl + Plus or Ctrl + Equals
       if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '=')) {
         e.preventDefault();
         zoomIn();
-      }
-      // Ctrl + Minus
-      else if ((e.ctrlKey || e.metaKey) && e.key === '-') {
+      } else if ((e.ctrlKey || e.metaKey) && e.key === '-') {
         e.preventDefault();
         zoomOut();
-      }
-      // Ctrl + 0
-      else if ((e.ctrlKey || e.metaKey) && e.key === '0') {
+      } else if ((e.ctrlKey || e.metaKey) && e.key === '0') {
         e.preventDefault();
         resetZoom();
       }
     });
-    
-    // Restore saved zoom level
+
     const savedZoom = localStorage.getItem('bookZoomLevel');
-    if (savedZoom) {
-      setZoom(parseInt(savedZoom));
-    } else {
-      setZoom(100);
+    setZoom(savedZoom ? parseInt(savedZoom, 10) : 100);
+  }
+
+  // ==========================================================
+  // 2. Slimbox2 Choreography (400ms Overlay -> Morph Box -> Fade Image -> Slide Caption)
+  // ==========================================================
+  function initSlimbox() {
+    const markup = `
+      <div id="lbOverlay"></div>
+      <div id="lbCenter">
+        <div id="lbImageWrap">
+          <img id="lbImage" alt="" />
+          <a id="lbPrevLink" href="#" title="Previous (Left arrow)"><span>&lsaquo; Prev</span></a>
+          <a id="lbNextLink" href="#" title="Next (Right arrow)"><span>Next &rsaquo;</span></a>
+        </div>
+      </div>
+      <div id="lbBottomContainer">
+        <div id="lbBottom">
+          <a id="lbCloseLink" href="#" title="Close (Esc)">Close &times;</a>
+          <div id="lbCaption"></div>
+          <div id="lbSaveWrap"><a id="lbSaveLink" href="#" target="_blank" rel="noopener">link to image</a> (right-click to save)</div>
+          <div id="lbNumber"></div>
+          <div style="clear: both;"></div>
+        </div>
+      </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', markup);
+
+    const overlay   = document.getElementById('lbOverlay');
+    const center    = document.getElementById('lbCenter');
+    const imageWrap = document.getElementById('lbImageWrap');
+    const lbImg     = document.getElementById('lbImage');
+    const prevLink  = document.getElementById('lbPrevLink');
+    const nextLink  = document.getElementById('lbNextLink');
+    const bottomBox = document.getElementById('lbBottomContainer');
+    const closeLink = document.getElementById('lbCloseLink');
+    const captionEl = document.getElementById('lbCaption');
+    const saveLink  = document.getElementById('lbSaveLink');
+    const numberEl  = document.getElementById('lbNumber');
+
+    let gallery = [];
+    let activeIdx = -1;
+    let isOpen = false;
+    let animTimers = [];
+    let wheelScale = 1;
+
+    function clearTimers() {
+      animTimers.forEach(t => clearTimeout(t));
+      animTimers = [];
     }
-  }
-  
-  // Initialize when DOM is ready
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initZoomControls);
-  } else {
-    initZoomControls();
-  }
-  
-  // Image click to zoom functionality
-  document.addEventListener('click', function(e) {
-    if (e.target.tagName === 'IMG' && !e.target.closest('.zoom-container')) {
-      const img = e.target;
-      const container = document.createElement('div');
-      container.className = 'zoom-container';
-      container.id = 'imageZoomContainer';
-      
-      const clonedImg = img.cloneNode(true);
-      clonedImg.style.maxWidth = '85%';
-      clonedImg.style.maxHeight = '95%';
-      clonedImg.style.width = 'auto';
-      clonedImg.style.height = 'auto';
-      clonedImg.style.objectFit = 'contain';
-      container.appendChild(clonedImg);
-      document.body.appendChild(container);
-      
-      // Zoom in
-      setTimeout(() => {
-        container.classList.add('zoomed');
-      }, 10);
-      
-      // Zoom out on click
-      container.addEventListener('click', function() {
-        container.classList.remove('zoomed');
-        setTimeout(() => {
-          container.remove();
-        }, 300);
+
+    function getZoomableImages() {
+      const imgs = Array.from(document.querySelectorAll('main img, .content img, article img'));
+      return imgs.filter(img => {
+        if (img.classList.contains('no-zoom')) return false;
+        if (img.closest('#lbCenter, #lbBottomContainer, .sidebar, nav, header, footer')) return false;
+        if (img.naturalWidth > 0 && img.naturalWidth < 60 && img.naturalHeight < 60) return false;
+        return true;
       });
     }
-  });
-  
+
+    function getCaption(img) {
+      const fig = img.closest('figure');
+      if (fig) {
+        const fc = fig.querySelector('figcaption');
+        if (fc && fc.textContent.trim()) return fc.textContent.trim();
+      }
+      return img.getAttribute('alt') || img.getAttribute('title') || '';
+    }
+
+    function computeBoxGeometry(natW, natH) {
+      const maxW = Math.max(320, window.innerWidth - 60);
+      const maxH = Math.max(240, window.innerHeight - 150);
+      const border = 20; // 10px left + 10px right
+      const availW = maxW - border;
+      const availH = maxH - border;
+
+      let w = natW || 700;
+      let h = natH || 500;
+      const ratio = Math.min(availW / w, availH / h, 1);
+      w = Math.round(w * ratio) + border;
+      h = Math.round(h * ratio) + border;
+      const top = Math.max(20, Math.round((window.innerHeight - h - 76) / 2));
+      return { width: w, height: h, top: top };
+    }
+
+    function showImage(idx, isInitial) {
+      if (!gallery.length) return;
+      clearTimers();
+      activeIdx = idx;
+      wheelScale = 1;
+      lbImg.style.transform = 'scale(1)';
+
+      // Hide current image & collapse bottom bar before morphing
+      imageWrap.classList.remove('lb-visible');
+      bottomBox.classList.remove('lb-slide-down');
+      bottomBox.style.display = 'none';
+
+      const target = gallery[activeIdx];
+      const src = target.currentSrc || target.src;
+      const cap = getCaption(target);
+
+      const preloader = new Image();
+      preloader.onload = function() {
+        const geom = computeBoxGeometry(preloader.naturalWidth, preloader.naturalHeight);
+
+        // Morph #lbCenter smoothly from initial 400x400 (or previous slide) to target image size
+        requestAnimationFrame(function() {
+          center.style.width = geom.width + 'px';
+          center.style.height = geom.height + 'px';
+          center.style.top = geom.top + 'px';
+          center.style.marginLeft = (-Math.round(geom.width / 2)) + 'px';
+        });
+
+        // After 400ms box morph, fade image in
+        animTimers.push(setTimeout(function() {
+          lbImg.src = src;
+          lbImg.alt = target.alt || '';
+          prevLink.hidden = (activeIdx <= 0);
+          nextLink.hidden = (activeIdx >= gallery.length - 1);
+          imageWrap.classList.add('lb-visible');
+
+          // After image starts fading in, slide bottom caption box smoothly down
+          animTimers.push(setTimeout(function() {
+            captionEl.textContent = cap;
+            captionEl.style.display = cap ? 'block' : 'none';
+            saveLink.href = src;
+            numberEl.textContent = gallery.length > 1
+              ? `Image ${activeIdx + 1} of ${gallery.length}`
+              : '';
+
+            bottomBox.style.width = geom.width + 'px';
+            bottomBox.style.marginLeft = (-Math.round(geom.width / 2)) + 'px';
+            bottomBox.style.top = (geom.top + geom.height) + 'px';
+            bottomBox.style.display = 'block';
+
+            requestAnimationFrame(function() {
+              bottomBox.classList.add('lb-slide-down');
+            });
+          }, 260));
+        }, isInitial ? 380 : 380));
+      };
+      preloader.src = src;
+    }
+
+    function openSlimbox(img) {
+      gallery = getZoomableImages();
+      let idx = gallery.indexOf(img);
+      if (idx === -1) {
+        gallery = [img];
+        idx = 0;
+      }
+
+      isOpen = true;
+      clearTimers();
+
+      // Start from Slimbox2's signature 400x400 centered white box
+      const initW = Math.min(400, window.innerWidth - 40);
+      const initH = Math.min(400, window.innerHeight - 120);
+      const initTop = Math.max(20, Math.round((window.innerHeight - initH - 60) / 2));
+
+      center.style.transition = 'none';
+      center.style.width = initW + 'px';
+      center.style.height = initH + 'px';
+      center.style.top = initTop + 'px';
+      center.style.marginLeft = (-Math.round(initW / 2)) + 'px';
+      center.style.display = 'block';
+      imageWrap.classList.remove('lb-visible');
+      bottomBox.classList.remove('lb-slide-down');
+      bottomBox.style.display = 'none';
+
+      // Force reflow so transition animates from 400x400 -> image size
+      void center.offsetWidth;
+      center.style.transition = '';
+
+      overlay.classList.add('lb-active');
+      showImage(idx, true);
+    }
+
+    function closeSlimbox(e) {
+      if (e) e.preventDefault();
+      if (!isOpen) return;
+      isOpen = false;
+      clearTimers();
+      bottomBox.classList.remove('lb-slide-down');
+      imageWrap.classList.remove('lb-visible');
+      overlay.classList.remove('lb-active');
+      animTimers.push(setTimeout(function() {
+        center.style.display = 'none';
+        bottomBox.style.display = 'none';
+      }, 360));
+    }
+
+    // Intercept clicks on any content figure (capture phase)
+    document.addEventListener('click', function(e) {
+      const img = e.target.closest('main img, .content img, article img');
+      if (!img) return;
+      if (img.closest('#lbCenter, #lbBottomContainer, .sidebar, nav, header, footer')) return;
+      if (img.classList.contains('no-zoom')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      openSlimbox(img);
+    }, true);
+
+    overlay.addEventListener('click', closeSlimbox);
+    closeLink.addEventListener('click', closeSlimbox);
+
+    prevLink.addEventListener('click', function(e) {
+      e.preventDefault();
+      if (activeIdx > 0) showImage(activeIdx - 1, false);
+    });
+    nextLink.addEventListener('click', function(e) {
+      e.preventDefault();
+      if (activeIdx < gallery.length - 1) showImage(activeIdx + 1, false);
+    });
+
+    // Optional smooth mouse-wheel zoom inside the morphed Slimbox frame
+    imageWrap.addEventListener('wheel', function(e) {
+      if (!isOpen) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.2 : -0.2;
+      wheelScale = Math.min(3, Math.max(1, wheelScale + delta));
+      lbImg.style.transform = `scale(${wheelScale})`;
+    }, { passive: false });
+
+    // Slimbox2 keyboard shortcuts: Esc / X / C close, Left / P prev, Right / N next
+    document.addEventListener('keydown', function(e) {
+      if (!isOpen) return;
+      const k = e.key.toLowerCase();
+      if (k === 'escape' || k === 'x' || k === 'c') {
+        closeSlimbox();
+      } else if ((k === 'arrowleft' || k === 'p') && activeIdx > 0) {
+        showImage(activeIdx - 1, false);
+      } else if ((k === 'arrowright' || k === 'n') && activeIdx < gallery.length - 1) {
+        showImage(activeIdx + 1, false);
+      }
+    });
+
+    // Reposition smoothly on window resize
+    window.addEventListener('resize', function() {
+      if (!isOpen || activeIdx < 0) return;
+      const geom = computeBoxGeometry(lbImg.naturalWidth, lbImg.naturalHeight);
+      center.style.width = geom.width + 'px';
+      center.style.height = geom.height + 'px';
+      center.style.top = geom.top + 'px';
+      center.style.marginLeft = (-Math.round(geom.width / 2)) + 'px';
+      bottomBox.style.width = geom.width + 'px';
+      bottomBox.style.marginLeft = (-Math.round(geom.width / 2)) + 'px';
+      bottomBox.style.top = (geom.top + geom.height) + 'px';
+    });
+  }
+
+  function initAll() {
+    initZoomControls();
+    initSlimbox();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAll);
+  } else {
+    initAll();
+  }
 })();
 </script>
 
@@ -1558,7 +1918,7 @@ Schramm, Thorsten, Andreas Hester, Ivo Klinkert, et al. 2012. <span>“Imz<span>
 <span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Standardized open XML and binary containers for raw spectra and chromatograms.</span>
 <span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Structured tabular and relational formats for peptide identifications, protein inferences, and quantified metabolite feature tables.</span>
 <span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>This appendix provides a comprehensive technical reference for the mass spectrometry file formats supported across the Bioconductor and CRAN ecosystems, detailing their underlying schemas, binary compression algorithms, controlled vocabularies, and conversion protocols.</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>This appendix provides a technical reference for the mass spectrometry file formats supported across the Bioconductor and CRAN ecosystems, detailing their underlying schemas, binary compression algorithms, controlled vocabularies, and conversion protocols.</span>
 <span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>---</span>
 <span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a></span>
@@ -1567,7 +1927,7 @@ Schramm, Thorsten, Andreas Hester, Ivo Klinkert, et al. 2012. <span>“Imz<span>
 <span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>Mass spectrometer manufacturers record data in proprietary, closed-source formats optimized for proprietary acquisition software and fast disk writes. </span>
 <span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning title="Vendor File Preservation Policy"}</span>
-<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>Proprietary vendor files should be treated as **read-only primary evidence**. Never modify, overwrite, or re-save raw vendor files in place. Furthermore, multi-component formats (such as Agilent <span class="in">`.d`</span>, Bruker <span class="in">`.d`</span>, and SCIEX <span class="in">`.wiff`</span>/<span class="in">`.wiff.scan`</span>) represent unified file systems: moving, renaming, or deleting sub-files corrupts the internal pointers, rendering the entire dataset unreadable.</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>Proprietary vendor files should be treated as **read-only primary evidence**. Never modify, overwrite, or re-save raw vendor files in place. multi-component formats (such as Agilent <span class="in">`.d`</span>, Bruker <span class="in">`.d`</span>, and SCIEX <span class="in">`.wiff`</span>/<span class="in">`.wiff.scan`</span>) represent unified file systems: moving, renaming, or deleting sub-files corrupts the internal pointers, rendering the entire dataset unreadable.</span>
 <span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Vendor <span class="pp">|</span> Native Format / Extension <span class="pp">|</span> Internal Structure <span class="pp">|</span> Native Reading Mechanism <span class="pp">|</span></span>
@@ -1769,7 +2129,7 @@ Schramm, Thorsten, Andreas Hester, Ivo Klinkert, et al. 2012. <span>“Imz<span>
 <span id="cb8-218"><a href="#cb8-218" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**`indexedmzML`** is the gold standard for raw spectra, providing semantic consistency via the PSI-MS controlled vocabulary, compact size via zlib/numpress compression, and $O(1)$ random access via byte-offset tables.</span>
 <span id="cb8-219"><a href="#cb8-219" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**`imzML`** splits metadata and binary signals into an XML (<span class="in">`.imzML`</span>) and binary (<span class="in">`.ibd`</span>) pair to support massive spatial imaging datasets.</span>
 <span id="cb8-220"><a href="#cb8-220" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**`mzIdentML`** and **`mzTab`** provide vendor-neutral formats for search engine identifications, FDR statistics, and sample-level quantification matrices.</span>
-<span id="cb8-221"><a href="#cb8-221" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Vendor peak-picking (<span class="in">`msconvert --filter "peakPicking vendor"`</span>) should always be enabled during conversion to leverage instrument-specific centroiding algorithms.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb8-221"><a href="#cb8-221" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Vendor peak-picking (<span class="in">`msconvert --filter "peakPicking vendor"`</span>) should always be enabled during conversion to use instrument-specific centroiding algorithms.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

@@ -434,6 +434,14 @@ extracts a native \texttt{SummarizedExperiment} containing $2$ protein rows acro
 Calling \texttt{assay(prot\_se)} yields a pure numeric matrix where \texttt{is.matrix()} evaluates to \texttt{TRUE}. The column annotations in \texttt{colData(prot\_se)} carry the experimental factors directly. Downstream functions in \texttt{limma} (such as \texttt{lmFit}) or \texttt{DEqMS} operate directly on this object without intermediate CSV formatting.
 
 % =============================================================================
+\section{Backends, Chunked Processing, and Parallelization}
+% =============================================================================
+
+A \texttt{Spectra} object stores spectra variables (\texttt{msLevel}, \texttt{rtime}, \texttt{precursorMz}) separately from the peaks data, and the backend decides where each resides \cite{lisacek2027bioinformatics}. \texttt{MsBackendMzR} leaves peaks in the mzML file and reads them on demand. \texttt{MsBackendMemory} loads all peaks into RAM (a 7{,}602-spectrum example grows to about 25~MB). \texttt{MsBackendOfflineSql} keeps only primary keys in RAM and retrieves peaks and metadata from a SQL database when requested (about 0.1~MB for the same object), which suits very large cohorts. Backends are switched with \texttt{setBackend()}, and the processing history is recorded in the object.
+
+Analysis operations load data in chunks set by \texttt{processingChunkSize()}, which also allows parallel execution through \texttt{BiocParallel}. Lazy evaluation queues operations such as \texttt{filterIntensity()} and applies them only when peaks are requested, so intermediate copies are not stored.
+
+% =============================================================================
 \begin{thebibliography}{99}
 
 \bibitem{huber2015orchestrating}
@@ -542,6 +550,9 @@ Deutsch, E.W., Bandeira, N., Sharma, V., et~al.:
 \newblock The {ProteomeXchange} consortium in 2020: enabling 'big data' approaches in proteomics.
 \newblock \emph{Nucleic Acids Research} \textbf{48}(D1), D1145--D1152 (2020).
 \newblock \doi{10.1093/nar/gkz984}
+
+\bibitem{lisacek2027bioinformatics}
+Lisacek, F. (Ed.). (2027). \textit{Bioinformatics for Mass Spectrometry}. Methods in Molecular Biology, vol.~3071. Springer. \doi{10.1007/978-1-0716-5519-1}.
 
 \end{thebibliography}
 

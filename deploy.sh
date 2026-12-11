@@ -188,8 +188,8 @@ if [ -f "zoom-controls.html" ]; then
 fi
 
 # custom.scss itself is intentionally NOT staged here: it is book source and
-# stays git-ignored/local-only per this project's tracking policy (see
-# CLAUDE.md). Only its compiled output in site_libs/ above is published.
+# stays git-ignored/local-only per this project's tracking policy.
+# Only its compiled output in site_libs/ above is published.
 
 # Add _quarto.yml if modified
 git add _quarto.yml

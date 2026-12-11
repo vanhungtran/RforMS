@@ -143,8 +143,8 @@ if (Test-Path "zoom-controls.html") {
 }
 
 # custom.scss itself is intentionally NOT staged here: it is book source and
-# stays git-ignored/local-only per this project's tracking policy (see
-# CLAUDE.md). Only its compiled output in site_libs/ above is published.
+# stays git-ignored/local-only per this project's tracking policy.
+# Only its compiled output in site_libs/ above is published.
 
 # Sync figure assets between data/figures, figures/scifig and docs/
 New-Item -ItemType Directory -Force -Path "docs\data\figures", "docs\figures\scifig", "data\figures", "figures\scifig" | Out-Null
